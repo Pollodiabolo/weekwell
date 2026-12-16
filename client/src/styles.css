@@ -1,0 +1,28 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@1&family=Roboto:wght@400;500;600;700&display=swap');
+
+:root { color-scheme: light; font-family: 'DM Sans', Arial, sans-serif; color: #23322c; background: #f7f8f4; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .6; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #d38e45; outline-offset: 3px; }
+.status-cell { position: relative; display: flex; justify-content: center; min-height: 32px; }
+.status-indicator { display: grid; place-items: center; width: 32px; height: 32px; padding: 5px; border: 0; border-radius: 50%; color: inherit; background: transparent; }
+.status-indicator svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.status-saved { color: #347347; }
+.status-warning { color: #a45b0a; }
+.status-error { color: #b13628; }
+.status-warning .status-indicator { background: #fff0d9; }
+.status-error .status-indicator { background: #ffede9; }
+.status-tooltip { position: absolute; z-index: 6; right: 0; bottom: calc(100% + 7px); width: max-content; max-width: min(320px, 75vw); padding: 9px 12px; border-radius: 6px; background: #23392d; color: #fff; font-size: 12px; line-height: 1.5; text-align: left; opacity: 0; visibility: hidden; pointer-events: none; }
+.status-cell:hover .status-tooltip, .status-cell:focus-within .status-tooltip { opacity: 1; visibility: visible; pointer-events: auto; }
+.date-picker-anchor { position: relative; display: flex; align-items: center; }
+.date-popup { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; display: grid; gap: 10px; width: min(270px, calc(100vw - 32px)); padding: 14px; border: 1px solid #d6e0d4; border-radius: 8px; background: #fff; box-shadow: 0 8px 25px #23392d26; color: #304437; text-align: left; }
+.date-popup label { font-size: 12px; font-weight: 700; }
+.date-popup input { width: 100%; min-width: 0; height: 38px; padding: 8px; border: 1px solid #d6e0d4; border-radius: 5px; background: #fff; color: #304437; font-size: 13px; }
+.date-popup .form-error { margin: 0; padding: 9px; border-radius: 5px; background: #fff1ed; color: #963e2f; font-size: 12px; line-height: 1.5; }
+@media (max-width: 700px) {
+  .status-tooltip { position: fixed; left: 16px; right: 16px; bottom: 16px; width: auto; max-width: none; }
+  .date-popup { position: fixed; top: 25%; left: 16px; right: 16px; width: auto; max-height: calc(75dvh - 16px); overflow-y: auto; }
+}

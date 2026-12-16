@@ -1,0 +1,119 @@
+<form class="inline-entry" [class.draft-row]="!saved()" [class.locked-row]="locked()" [class.mobile-expanded]="mobileExpanded()" [class.mobile-add-row]="status().kind === 'new'" [formGroup]="form" (focusout)="onFocusOut($event)" (keydown)="onRowKeyDown($event)" (keydown.enter)="onEnter($event)" (ngSubmit)="autoSave()" [attr.aria-label]="saved() ? 'Time entry' : 'New time entry'" novalidate>
+  <div class="inline-fields">
+    <button type="button" class="mobile-entry-toggle" [id]="'entry-toggle-' + entry().id" [attr.aria-expanded]="mobileExpanded()" [attr.aria-controls]="(locked() ? 'entry-details-' : 'entry-editor-') + entry().id" (click)="toggleMobileEditor()">
+      @if (status().kind === 'new') {
+        <svg class="mobile-add-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        <span>{{ mobileExpanded() ? 'New entry' : 'Add entry' }}</span>
+      } @else {
+        <span class="mobile-summary-copy">
+          <strong>{{ mobileSummary().project }}</strong>
+          <span class="mobile-summary-meta">
+            <span class="mobile-summary-activity">{{ mobileSummary().activity }}</span>
+            <span class="mobile-summary-hours">{{ mobileSummary().hours }}</span>
+          </span>
+          @if (mobileSummary().comment) {
+            <span class="mobile-summary-comment">{{ mobileSummary().comment }}</span>
+          }
+        </span>
+      }
+      <svg class="mobile-chevron" [class.expanded]="mobileExpanded()" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+    </button>
+    <div class="entry-editor" [id]="'entry-editor-' + entry().id">
+      <div class="field">
+        <label [for]="'project-' + entry().id">Project <span aria-hidden="true">*</span></label>
+        <select [id]="'project-' + entry().id" formControlName="projectId" required>
+          <option value="">Select a project</option>
+          @for (project of projects; track project.id) {
+            @if (canSelectProject(project.id)) {
+              <option [value]="project.id" [disabled]="!project.active">{{ project.name }}{{ project.active ? '' : ' (inactive)' }}</option>
+            }
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label [for]="'activity-' + entry().id">Activity <span aria-hidden="true">*</span></label>
+        <select [id]="'activity-' + entry().id" formControlName="activity" required>
+          <option value="">Select an activity</option>
+          @for (activity of activities; track activity) {
+            <option [value]="activity">{{ activity }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label [for]="'hours-' + entry().id">Hours <span aria-hidden="true">*</span></label>
+        <input [id]="'hours-' + entry().id" type="number" formControlName="hours" min="0" step="any" placeholder="e.g. 2.50" aria-description="Decimal hours: 0.50 is 30 minutes." (blur)="formatHoursInput()" required>
+      </div>
+      <div class="field">
+        <label [for]="'comment-' + entry().id">Comment</label>
+        <input [id]="'comment-' + entry().id" type="text" formControlName="comment" placeholder="Add a note">
+      </div>
+      <div class="mobile-editor-footer">
+        @if (status().kind === 'warning' || status().kind === 'error') {
+          <p class="mobile-feedback" [class.mobile-error]="status().kind === 'error'">{{ status().message }}</p>
+        }
+        <div class="mobile-editor-actions">
+          <span>Saves automatically</span>
+          <button type="button" class="mobile-done" (click)="toggleMobileEditor()">Done</button>
+        </div>
+      </div>
+    </div>
+    @if (mobileExpanded() && locked()) {
+      <div class="mobile-locked-details" [id]="'entry-details-' + entry().id">
+        <dl>
+          <div><dt>Project</dt><dd>{{ mobileSummary().project }}</dd></div>
+          <div><dt>Activity</dt><dd>{{ mobileSummary().activity }}</dd></div>
+          <div><dt>Hours</dt><dd>{{ mobileSummary().hours }}</dd></div>
+          @if (mobileSummary().comment) {
+            <div><dt>Comment</dt><dd>{{ mobileSummary().comment }}</dd></div>
+          }
+        </dl>
+        <div class="mobile-editor-actions">
+          <span>{{ inheritedLock() ? 'Unlock the containing day or week to edit.' : 'Unlock this row to edit.' }}</span>
+          <button type="button" class="mobile-done" (click)="toggleMobileEditor()">Done</button>
+        </div>
+      </div>
+    }
+    <div class="status-cell" [class.status-saved]="status().kind === 'saved'" [class.status-warning]="status().kind === 'warning'" [class.status-error]="status().kind === 'error'">
+      @if (status().kind !== 'new') {
+        <button type="button" class="status-indicator" tabindex="-1" [attr.aria-label]="status().label" [attr.aria-describedby]="'status-tip-' + entry().id" aria-keyshortcuts="Alt+I" (click)="showStatus()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            @if (status().kind === 'saved') {
+              <path d="m5 12 4 4L19 6" />
+            } @else {
+              <circle cx="12" cy="12" r="9" /><path d="M12 11v6m0-10v1" />
+            }
+          </svg>
+        </button>
+        <span class="status-tooltip" role="tooltip" [id]="'status-tip-' + entry().id">{{ status().message }}</span>
+      }
+      <span class="sr-only" [attr.role]="status().kind === 'error' ? 'alert' : 'status'">{{ status().message }}</span>
+    </div>
+    <div class="row-menu-anchor">
+      <button type="button" class="menu-trigger" [attr.tabindex]="locked() ? 0 : -1" aria-label="Row actions" [attr.aria-haspopup]="transferMode() ? 'dialog' : 'menu'" aria-keyshortcuts="Shift+F10" [attr.aria-expanded]="actionsOpen() || !!transferMode()" [attr.aria-controls]="transferMode() ? 'transfer-popup-' + entry().id : 'actions-' + entry().id" (click)="toggleActions()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="12" cy="19" r="1.5" /></svg>
+      </button>
+      <div class="row-menu" role="menu" aria-label="Row actions" tabindex="-1" [id]="'actions-' + entry().id" [hidden]="!actionsOpen()" [attr.aria-describedby]="lockDisabledReason() ? 'lock-reason-' + entry().id : null" (keydown)="onMenuKeyDown($event)">
+        @if (saved() || pending()) {
+          <button type="button" role="menuitem" tabindex="-1" aria-label="Move to another day" [disabled]="locked()" (click)="startTransfer('move')">Move to another day</button>
+          <button type="button" role="menuitem" tabindex="-1" aria-label="Copy to another day" (click)="startTransfer('copy')">Copy to another day</button>
+        }
+        <button type="button" role="menuitem" tabindex="-1" [attr.aria-label]="locked() ? 'Unlock row' : 'Lock row'" [attr.data-tooltip]="lockDisabledReason() || (locked() ? 'Unlock row' : 'Lock row')" [disabled]="!!lockDisabledReason()" (click)="toggleRowLock()">{{ locked() ? 'Unlock row' : 'Lock row' }}</button>
+        @if (saved() || pending()) {
+          <button type="button" role="menuitem" tabindex="-1" class="delete-action" [attr.aria-label]="saved() ? 'Delete entry' : 'Delete draft'" [disabled]="locked()" (click)="deleteEntry()">{{ saved() ? 'Delete entry' : 'Delete draft' }}</button>
+        }
+        @if (lockDisabledReason()) {
+          <p class="menu-hint" [id]="'lock-reason-' + entry().id">{{ lockDisabledReason() }}</p>
+        }
+      </div>
+      @if (transferMode()) {
+        <div class="date-popup transfer-panel" role="dialog" aria-modal="false" [id]="'transfer-popup-' + entry().id" [attr.aria-label]="transferMode() === 'move' ? 'Move to another day' : 'Copy to another day'">
+          <label [for]="'transfer-' + entry().id">{{ transferMode() === 'move' ? 'Move to date' : 'Copy to date' }}</label>
+          <input [id]="'transfer-' + entry().id" type="date" [formControl]="transferDate" (change)="finishTransfer()" (keydown.enter)="$event.preventDefault(); $event.stopPropagation(); finishTransfer()">
+          @if (transferError()) {
+            <p class="form-error" role="alert">{{ transferError() }}</p>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</form>

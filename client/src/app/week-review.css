@@ -1,0 +1,41 @@
+.review-page { padding-top: 30px; }
+.review-back { display: inline-flex; gap: 7px; color: #36513e; font-size: 13px; font-weight: 700; text-decoration: none; margin-bottom: 24px; }
+.review-back:hover { text-decoration: underline; }
+.review-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 20px; }
+.review-heading h1 { font-size: 28px; letter-spacing: -.5px; }
+.review-heading .section-kicker { margin-bottom: 8px; }
+.review-dates { margin: 0; color: #596c5e; font-size: 13px; }
+.review-summary { display: flex; align-items: center; gap: 12px; text-align: right; }
+.review-week-total { display: block; color: #36583c; font-size: 27px; white-space: nowrap; }
+.review-summary small { display: block; margin-top: 4px; color: #596c5e; font-size: 12px; }
+.review-note { color: #596c5e; font-size: 12px; line-height: 1.6; margin-bottom: 12px; }
+.review-breakdowns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.review-breakdown { min-width: 0; align-self: start; border: 1px solid #e4eae0; border-radius: 10px; background: #fff; overflow: hidden; }
+.review-breakdown h2 { margin: 0; padding: 14px; font-size: 16px; }
+.breakdown-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+.breakdown-table th, .breakdown-table td { padding: 9px 14px; border-top: 1px solid #edf1eb; overflow-wrap: anywhere; }
+.breakdown-table tbody th { font-weight: 400; }
+.breakdown-table thead { color: #536b58; font-size: 11px; }
+.breakdown-table .breakdown-hours { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; width: 84px; }
+.breakdown-table tfoot { background: #edf4e9; font-weight: 700; }
+.breakdown-empty { color: #596c5e; }
+.review-table-wrap { overflow-x: auto; border: 1px solid #e4eae0; border-radius: 10px; background: #fff; }
+.review-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+.review-table th, .review-table td { padding: 8px 13px; border-bottom: 1px solid #edf1eb; }
+.review-table thead th { padding-top: 12px; padding-bottom: 12px; color: #536b58; font-size: 11px; }
+.review-table .review-hours { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.review-day { background: #edf4e9; color: #36513e; }
+.review-day th, .review-day-total { font-weight: 700; }
+.review-table .review-comment { max-width: 240px; overflow-wrap: anywhere; }
+.review-status-heading { width: 58px; text-align: center; }
+.review-table .status-cell { align-items: center; min-height: 24px; }
+.review-table .status-indicator { width: 25px; height: 25px; padding: 3px; }
+.review-table .status-tooltip { position: fixed; top: auto; left: 50%; right: auto; bottom: 20px; transform: translateX(-50%); max-height: 50vh; overflow-y: auto; }
+.review-table tfoot { font-weight: 700; background: #f5f9f2; }
+.review-table tfoot th, .review-table tfoot td { border-bottom: 0; padding-top: 13px; padding-bottom: 13px; }
+@media (max-width: 700px) {
+  .review-breakdowns { grid-template-columns: 1fr; gap: 12px; }
+  .review-heading { align-items: flex-start; flex-wrap: wrap; }
+  .review-table { min-width: 620px; }
+  .review-table .status-tooltip { left: 16px; right: 16px; width: auto; transform: none; }
+}

@@ -1,0 +1,172 @@
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#" (click)="$event.preventDefault(); currentWeek()" aria-label="Weekwell home">
+      <span class="brand-mark" aria-hidden="true">w<span>.</span></span>
+      <span>weekwell<span class="brand-dot">.</span></span>
+    </a>
+    <span class="topbar-note"><span class="status-dot"></span> Your time, thoughtfully tracked</span>
+    <span class="avatar" aria-label="Your workspace">L</span>
+  </div>
+</header>
+
+<main class="page" aria-keyshortcuts="Alt+Shift+ArrowDown Alt+Shift+ArrowUp" (keydown.alt.shift.arrowdown)="jumpDay($event, 1)" (keydown.alt.shift.arrowup)="jumpDay($event, -1)">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow"><span class="eyebrow-line"></span> YOUR WORKSPACE</p>
+      <h1>Make time for <em>what matters.</em></h1>
+      <p class="intro">Everything saves as you type, even unfinished rows. Totals use valid entries only.</p>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="state-card" role="status">Loading your time entries…</div>
+  } @else if (loadError()) {
+    <div class="state-card error-state" role="alert">
+      <strong>We couldn’t load your entries.</strong>
+      <p>{{ loadError() }}</p>
+      <button class="button button-secondary" type="button" (click)="load()">Try again</button>
+    </div>
+  } @else {
+    <section class="week-card" aria-labelledby="week-heading">
+      <div class="week-main">
+        <div class="week-title-row">
+          <div>
+            <p class="section-kicker">YOUR WEEK AT A GLANCE</p>
+            <h2 id="week-heading">{{ isCurrentWeek() ? 'This week' : 'Weekly overview' }}</h2>
+          </div>
+          <div class="week-tools">
+            @if (scopeStatus(); as status) {
+              <div class="status-cell scope-status week-status" [class.status-warning]="status.kind === 'warning'" [class.status-error]="status.kind === 'error'">
+                <button type="button" class="status-indicator" tabindex="-1" [attr.aria-label]="'Week: ' + status.message" aria-describedby="week-status-tooltip">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6m0-10v1" /></svg>
+                </button>
+                <span id="week-status-tooltip" class="status-tooltip" role="tooltip">{{ status.message }}</span>
+                <span class="sr-only" role="status" aria-live="polite">Week: {{ status.message }}</span>
+              </div>
+            }
+            <div class="week-nav" aria-label="Week navigation">
+              <button type="button" (click)="moveWeek(-1)" aria-label="Previous week">‹</button>
+              <span>{{ weekLabel() }}</span>
+              <button type="button" (click)="moveWeek(1)" aria-label="Next week">›</button>
+            </div>
+            <div class="date-picker-anchor date-jump-anchor" (focusout)="onDatePickerFocusOut($event)">
+              <button id="jump-date-button" type="button" class="scope-lock" aria-label="Jump to date" aria-haspopup="dialog" data-tooltip="Jump to date" aria-controls="date-jump-panel" [attr.aria-expanded]="dateJumpOpen()" (click)="startDateJump()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 11h18m-13 5h2m4 0h2" /></svg>
+              </button>
+              @if (dateJumpOpen()) {
+                <div id="date-jump-panel" class="date-popup date-jump-panel" role="dialog" aria-modal="false" aria-label="Jump to date" (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); cancelDateJump()">
+                  <label for="jump-date">Jump to date</label>
+                  <input id="jump-date" type="date" [formControl]="jumpDate" (change)="jumpToDate()" (keydown.enter)="$event.preventDefault(); jumpToDate()">
+                  @if (dateJumpError()) {
+                    <p class="form-error" role="alert">{{ dateJumpError() }}</p>
+                  }
+                </div>
+              }
+            </div>
+            <button id="lock-week" type="button" class="scope-lock" [class.active-lock]="weekLocked()" [attr.aria-label]="weekLocked() ? 'Unlock week' : 'Lock week'" [attr.aria-pressed]="weekLocked()" [attr.data-tooltip]="lockDisabledReason('weeks', weekStart().toISODate()!) || (weekLocked() ? 'Unlock week' : 'Lock week')" [disabled]="!!lockDisabledReason('weeks', weekStart().toISODate()!)" (click)="toggleLock('weeks', weekStart().toISODate()!)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path [attr.d]="weekLocked() ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 8 0'" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="progress-labels">
+          <span><strong>{{ formatHours(weekTotal()) }}</strong> <span class="total-unit">/ 42.00 h</span></span>
+          <span class="progress-caption">weekly reference</span>
+        </div>
+        <div class="progress-track" role="progressbar" [attr.aria-valuenow]="weekTotal() > 42 ? 42 : weekTotal()" aria-valuemin="0" aria-valuemax="42" [attr.aria-label]="'Weekly hours: ' + formatHours(weekTotal()) + ' of 42.00'">
+          <div class="progress-fill" [style.width.%]="weekTotal() > 42 ? 100 : weekTotal() / 42 * 100"></div>
+        </div>
+        <p class="reference-note">Based on 8.40 hours a day, Monday to Friday. It’s a guide, not a limit.</p>
+        @if (weekLocked()) {
+          <p class="lock-note">Week locked · read-only</p>
+        }
+      </div>
+      <div class="week-summary">
+        <span class="summary-icon" aria-hidden="true">↗</span>
+        <p>{{ weekDifference() < 0 ? 'LEFT TO REFERENCE' : weekDifference() > 0 ? 'ABOVE REFERENCE' : 'WEEKLY REFERENCE' }}</p>
+        <strong>{{ formatHours(weekDifference() < 0 ? -weekDifference() : weekDifference()) }} <span>h</span></strong>
+        <small>{{ weekDifference() < 0 ? 'You’ve got this.' : weekDifference() > 0 ? 'Above 42.00 hours this week.' : 'Right on track.' }}</small>
+      </div>
+    </section>
+
+    <div class="week-review-action">
+      <button type="button" class="button button-secondary" (click)="reviewWeek()">Review week <span aria-hidden="true">&rarr;</span></button>
+    </div>
+
+    @if (notice()) {
+      <p class="notice" role="status">{{ notice() }}</p>
+    }
+
+    <div class="entries-heading">
+      <div>
+        <p class="section-kicker">THE DAY-TO-DAY</p>
+        <h2>Your time entries <span class="heading-sparkle">✳</span></h2>
+      </div>
+      @if (!isCurrentWeek()) {
+        <button type="button" class="button button-secondary" (click)="currentWeek()">Back to this week</button>
+      }
+    </div>
+
+    <p class="keyboard-hint">Saves automatically · Tab through fields · Alt+Shift+&uarr;/&darr; for days · Shift+F10 for actions · Alt+I for status</p>
+    <div class="days">
+      @for (day of weekDays(); track day.iso) {
+        <section class="day-card" [attr.data-date]="day.iso" [attr.aria-labelledby]="'day-' + day.iso" (keydown.alt.shift.c)="$event.preventDefault(); startDayCopy(day.iso)" (keydown.alt.shift.l)="$event.preventDefault(); toggleLock('days', day.iso)">
+          <div class="day-header">
+            <div class="day-title">
+              <div class="date-tile" [class.today]="day.iso === today" [class.selected]="day.iso === selectedDate()">
+                <span>{{ day.date.toFormat('LLL') }}</span><strong>{{ day.date.toFormat('dd') }}</strong>
+              </div>
+              <div>
+                <h3 tabindex="-1" [id]="'day-' + day.iso">{{ day.date.toFormat('cccc') }} @if (day.iso === today) { <span class="today-label">TODAY</span> }</h3>
+                <p>{{ day.entries.length }} {{ day.entries.length === 1 ? 'entry' : 'entries' }} @if (draftCount(day.iso)) { · {{ draftCount(day.iso) }} {{ draftCount(day.iso) === 1 ? 'draft' : 'drafts' }} }</p>
+              </div>
+            </div>
+            <div class="day-actions">
+              @if (scopeStatus(day.iso); as status) {
+                <div class="status-cell scope-status day-status" [class.status-warning]="status.kind === 'warning'" [class.status-error]="status.kind === 'error'">
+                  <button type="button" class="status-indicator" tabindex="-1" [attr.aria-label]="day.date.toFormat('cccc') + ': ' + status.message" [attr.aria-describedby]="'day-status-tooltip-' + day.iso">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6m0-10v1" /></svg>
+                  </button>
+                  <span [id]="'day-status-tooltip-' + day.iso" class="status-tooltip" role="tooltip">{{ status.message }}</span>
+                  <span class="sr-only" role="status" aria-live="polite">{{ day.date.toFormat('cccc') }}: {{ status.message }}</span>
+                </div>
+              }
+              <div class="day-total">
+                <strong>{{ formatHours(day.hours) }} <span>h</span></strong>
+                @if (!day.weekend) {
+                  <small [class.complete]="day.hours >= 8.4">{{ day.hours >= 8.4 ? (day.hours > 8.4 ? '+' + formatHours(day.hours - 8.4) + ' h' : 'On track') : formatHours(8.4 - day.hours) + ' h left' }}</small>
+                }
+              </div>
+              <div class="date-picker-anchor day-copy-anchor" (focusout)="onDatePickerFocusOut($event)">
+                <button [id]="'copy-day-' + day.iso" type="button" class="scope-lock" [attr.tabindex]="dateLockReason(day.iso) ? 0 : -1" [attr.aria-label]="'Copy ' + day.date.toFormat('cccc')" aria-haspopup="dialog" [attr.aria-controls]="'copy-popup-' + day.iso" [attr.aria-expanded]="dayCopySource() === day.iso" aria-keyshortcuts="Alt+Shift+C" data-tooltip="Copy whole day · Alt+Shift+C" [disabled]="!day.entries.length && !draftCount(day.iso)" (click)="startDayCopy(day.iso)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3" /></svg>
+                </button>
+                @if (dayCopySource() === day.iso) {
+                  <div class="date-popup day-copy-panel" role="dialog" aria-modal="false" [id]="'copy-popup-' + day.iso" [attr.aria-label]="'Copy ' + day.date.toFormat('cccc') + ' entries'" (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); cancelDayCopy()">
+                    <label [for]="'copy-date-' + day.iso">Copy all rows to</label>
+                    <input [id]="'copy-date-' + day.iso" type="date" [formControl]="dayCopyDate" (change)="finishDayCopy()" (keydown.enter)="$event.preventDefault(); finishDayCopy()">
+                    @if (dayCopyError()) {
+                      <p class="form-error" role="alert">{{ dayCopyError() }}</p>
+                    }
+                  </div>
+                }
+              </div>
+              <button [id]="'lock-day-' + day.iso" type="button" class="scope-lock" [attr.tabindex]="dateLockReason(day.iso) ? 0 : -1" [class.active-lock]="!!dateLockReason(day.iso)" [attr.aria-label]="(dateLockReason(day.iso) ? 'Unlock ' : 'Lock ') + day.date.toFormat('cccc')" aria-keyshortcuts="Alt+Shift+L" [attr.aria-pressed]="!!dateLockReason(day.iso)" [attr.data-tooltip]="lockDisabledReason('days', day.iso) || (dateLockReason(day.iso) ? 'Unlock day · Alt+Shift+L' : 'Lock day · Alt+Shift+L')" [disabled]="!!lockDisabledReason('days', day.iso)" (click)="toggleLock('days', day.iso)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path [attr.d]="dateLockReason(day.iso) ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 8 0'" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="entry-columns" aria-hidden="true">
+            <span>Project *</span><span>Activity *</span><span>Hours *</span><span>Comment</span><span class="status-heading">Status</span><span></span>
+          </div>
+          @for (entry of rows(day.iso); track entry.id) {
+            <app-entry-row [entry]="entry" [draft]="rowDrafts().get(entry.id)?.values" [saveDraft]="saveDraft" [saveEntry]="saveEntry" [validateEntry]="checkEntry" [transferEntry]="transferEntry" [locked]="rowLocked(entry)" [inheritedLock]="dateLockReason(day.iso)" [lockDisabledReason]="lockDisabledReason('rows', entry.id, entry)" (lockToggled)="toggleLock('rows', entry.id, entry)" (removed)="remove($event)" />
+          }
+          @if (dateLockReason(day.iso)) {
+            <p class="lock-note">{{ dateLockReason(day.iso) }} · unlock to add or edit entries</p>
+          }
+        </section>
+      }
+    </div>
+    <p class="footer-note">Made for the work you do, and the life outside it. <span>✳</span></p>
+  }
+</main>

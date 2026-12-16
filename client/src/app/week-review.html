@@ -1,0 +1,107 @@
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" routerLink="/" [queryParams]="{week: weekStart().toISODate()}" aria-label="Weekwell home">weekwell<span class="brand-dot">.</span></a>
+    <span class="topbar-note">Your week, in one view</span>
+  </div>
+</header>
+
+<main class="page review-page">
+  <a class="review-back" routerLink="/" [queryParams]="{week: weekStart().toISODate()}">&larr; Back to timetable</a>
+  <div class="review-heading">
+    <div>
+      <p class="section-kicker">WEEKLY REVIEW</p>
+      <h1 id="review-heading" tabindex="-1">Week in review</h1>
+      <p class="review-dates">{{ weekStart().toFormat('d LLL') }} &ndash; {{ weekStart().plus({days: 6}).toFormat('d LLL yyyy') }}</p>
+    </div>
+    @if (!error()) {
+      <div class="review-summary">
+        @if (issues().length) {
+          <div class="status-cell review-week-status" [class.status-error]="weekKind() === 'error'" [class.status-warning]="weekKind() === 'warning'">
+            <button type="button" class="status-indicator" [attr.aria-label]="issues().length + ' rows need attention'" aria-describedby="review-week-tooltip">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6m0-10v1" /></svg>
+            </button>
+            <span class="status-tooltip" id="review-week-tooltip" role="tooltip">{{ weekMessage() }}</span>
+          </div>
+        }
+        <div><strong class="review-week-total">{{ formatHours(total()) }} h</strong><small>42.00 h weekly reference</small></div>
+      </div>
+    }
+  </div>
+
+  @if (error()) {
+    <div class="state-card error-state" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="button button-secondary" (click)="load()">Try again</button>
+    </div>
+  } @else {
+    @if (draftCount()) {
+      <p class="review-note">{{ draftCount() }} {{ draftCount() === 1 ? 'draft' : 'drafts' }} shown. * Draft values; totals keep last valid saved hours and exclude unfinished new entries.</p>
+    }
+    <div class="review-breakdowns">
+      @for (summary of summaries(); track summary.key) {
+        <section class="review-breakdown" [attr.data-summary]="summary.key">
+          <h2 [id]="'summary-' + summary.key">{{ summary.title }}</h2>
+          <table class="breakdown-table" [attr.aria-labelledby]="'summary-' + summary.key">
+            <thead><tr><th scope="col">{{ summary.column }}</th><th scope="col" class="breakdown-hours">Hours</th></tr></thead>
+            <tbody>
+              @for (row of summary.rows; track row.id) {
+                <tr [attr.data-group]="row.id"><th scope="row">{{ row.label }}</th><td class="breakdown-hours">{{ formatHours(row.hours) }}</td></tr>
+              } @empty {
+                <tr><td colspan="2" class="breakdown-empty">No logged hours yet.</td></tr>
+              }
+            </tbody>
+            <tfoot><tr><th scope="row">Total</th><td class="breakdown-hours">{{ formatHours(total()) }}</td></tr></tfoot>
+          </table>
+        </section>
+      }
+    </div>
+    <div class="review-table-wrap">
+      <table class="review-table">
+        <caption class="sr-only">Read-only weekly time entries with daily and weekly totals</caption>
+        <thead><tr><th scope="col">Project</th><th scope="col">Activity</th><th scope="col" class="review-hours">Hours</th><th scope="col">Comment</th><th scope="col" class="review-status-heading">Status</th></tr></thead>
+        @for (day of days(); track day.iso) {
+          <tbody [attr.aria-label]="day.label">
+            <tr class="review-day">
+              <th scope="rowgroup" colspan="2">{{ day.label }}</th>
+              <td class="review-hours review-day-total">{{ formatHours(day.hours) }} h</td>
+              <td>{{ day.rows.length }} {{ day.rows.length === 1 ? 'entry' : 'entries' }}</td>
+              <td>
+                @if (day.issueCount) {
+                  <div class="status-cell" [class.status-error]="day.kind === 'error'" [class.status-warning]="day.kind === 'warning'">
+                    <button type="button" class="status-indicator" [attr.aria-label]="day.label + ': ' + day.issueCount + ' rows need attention'" [attr.aria-describedby]="'review-day-' + day.iso">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6m0-10v1" /></svg>
+                    </button>
+                    <span class="status-tooltip" [id]="'review-day-' + day.iso" role="tooltip">{{ day.message }}</span>
+                  </div>
+                }
+              </td>
+            </tr>
+            @for (row of day.rows; track row.id) {
+              <tr class="review-entry" [attr.data-entry-id]="row.id">
+                <td>{{ row.projectName }}</td>
+                <td>{{ row.activity || 'Not set' }}</td>
+                <td class="review-hours">{{ row.hours === null ? '-' : formatHours(row.hours) }}{{ row.isDraft ? ' *' : '' }}</td>
+                <td class="review-comment">{{ row.comment || '-' }}</td>
+                <td>
+                  <div class="status-cell" [class.status-saved]="row.kind === 'saved'" [class.status-warning]="row.kind === 'warning'" [class.status-error]="row.kind === 'error'">
+                    <button type="button" class="status-indicator" [attr.aria-label]="row.kind === 'saved' ? 'Saved' : row.kind === 'error' ? 'Invalid entry' : 'Warning'" [attr.aria-describedby]="'review-row-' + row.id">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        @if (row.kind === 'saved') { <path d="m5 12 4 4L19 6" /> }
+                        @else { <circle cx="12" cy="12" r="9" /><path d="M12 11v6m0-10v1" /> }
+                      </svg>
+                    </button>
+                    <span class="status-tooltip" [id]="'review-row-' + row.id" role="tooltip">{{ row.message }}</span>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        }
+        <tfoot><tr><th scope="row" colspan="2">Week total</th><td class="review-hours review-total">{{ formatHours(total()) }} h</td><td colspan="2">42.00 h reference, not a limit</td></tr></tfoot>
+      </table>
+    </div>
+    @if (!rows().length) {
+      <p class="review-note">No entries for this week yet. Return to the timetable to add time.</p>
+    }
+  }
+</main>

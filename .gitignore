@@ -1,0 +1,26 @@
+# Dependencies, generated output and caches
+node_modules/
+dist/
+out-tsc/
+.angular/
+coverage/
+*.log
+
+# Local assistant and editor configuration
+/.github/
+.vscode/
+.idea/
+.history/
+
+# Credentials and local environment settings
+.env*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Operating system files
+.DS_Store
+Thumbs.db
