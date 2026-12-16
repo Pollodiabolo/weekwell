@@ -51,6 +51,14 @@ export const ACTIVITIES = [
 ];
 
 export const STORAGE_KEY = 'weekwell.entries.v1';
+export const TIME_ENTRY_HOURS = 10 / 60;
+
+export function timeEntryAllowances(entries: readonly Entry[]): Entry[] {
+  return [...new Set(entries.map((entry) => entry.date))].map((date) => ({
+    id: `time-entry:${date}`, date, projectId: 'admin', activity: 'Time entry',
+    hours: TIME_ENTRY_HOURS, comment: 'Automatic daily allowance: 10 minutes for entering time.',
+  }));
+}
 
 export function newEntryId(): string {
   return Array.from(crypto.getRandomValues(new Uint32Array(4)), (value) => value.toString(16).padStart(8, '0')).join('');
@@ -96,8 +104,8 @@ export function validateEntry(entry: Entry, entries: Entry[]): string | null {
   const otherHours = entries
     .filter((item) => item.date === entry.date && item.id !== entry.id)
     .reduce((sum, item) => sum + item.hours, 0);
-  if (otherHours + entry.hours > 24) {
-    return `A day cannot exceed 24 hours. ${formatHours(otherHours)} h already logged on this date.`;
+  if (otherHours + entry.hours > 24 - TIME_ENTRY_HOURS) {
+    return `A day cannot exceed 24 hours, including the automatic 10-minute time-entry allowance. ${formatHours(otherHours)} h already logged on this date.`;
   }
   return null;
 }

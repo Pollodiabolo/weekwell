@@ -53,6 +53,38 @@ describe('autosaved day entries', () => {
     return panel;
   }
 
+  it('adds one read-only allowance only after saving, retains it for invalid edits and removes it with the last entry', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const day = root.querySelector(`[data-date="${date(2)}"]`)!;
+    const form = day.querySelector('form')!;
+    expect(root.querySelectorAll('.time-entry-allowance')).toHaveLength(1);
+    expect(day.querySelector('.time-entry-allowance')).toBeNull();
+    setValue(form, 'projectId', 'alpha');
+    setValue(form, 'activity', 'Meeting');
+    fixture.detectChanges();
+    expect(day.querySelector('.time-entry-allowance')).toBeNull();
+    setValue(form, 'hours', '2');
+    fixture.detectChanges();
+    const allowance = day.querySelector('.time-entry-allowance')!;
+    expect(allowance.textContent).toContain('Internal – Administration');
+    expect(allowance.textContent).toContain('Time entry');
+    expect(allowance.textContent).toContain('0.17 h');
+    expect(allowance.querySelector('input, select, button')).toBeNull();
+    expect(day.querySelector('.day-total strong')!.textContent).toContain('2.17');
+    setValue(form, 'hours', '25');
+    fixture.detectChanges();
+    expect(day.querySelector('.day-total strong')!.textContent).toContain('2.17');
+    expect(day.querySelectorAll('.time-entry-allowance')).toHaveLength(1);
+    form.querySelector<HTMLButtonElement>('[aria-label="Delete entry"]')!.click();
+    fixture.detectChanges();
+    expect(day.querySelector('.time-entry-allowance')).toBeNull();
+    expect(day.querySelector('.day-total strong')!.textContent).toContain('0.00');
+    expect(savedEntries()).toEqual(seed);
+  });
+
   it('opens and closes a mobile Add entry without creating a draft or writing storage', () => {
     const writes = vi.spyOn(Storage.prototype, 'setItem');
     const fixture = TestBed.createComponent(App);
@@ -508,10 +540,14 @@ describe('autosaved day entries', () => {
     expect(new Set(state.entries.map((entry) => entry.id)).size).toBe(5);
     expect(state.locks).toEqual(locks);
     expect(state.drafts).toEqual([]);
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelectorAll('.time-entry-allowance')).toHaveLength(2);
+    expect(root.querySelector(`[data-date="${date(2)}"] .day-total strong`)!.textContent).toContain('9.17');
     fixture.destroy();
     const refreshed = TestBed.createComponent(App);
     refreshed.detectChanges();
     expect(loadTimetable(localStorage)).toEqual(state);
+    expect(refreshed.nativeElement.querySelectorAll('.time-entry-allowance')).toHaveLength(2);
   });
 
   it('copies current draft values once and retains incomplete or over-limit day copies as drafts', () => {
@@ -623,7 +659,7 @@ describe('autosaved day entries', () => {
     hours.dispatchEvent(new FocusEvent('blur'));
     fixture.detectChanges();
     expect(hours.value).toBe('0.50');
-    expect(root.querySelector('.day-total strong')!.textContent).toContain('0.50');
+    expect(root.querySelector('.day-total strong')!.textContent).toContain('0.67');
     fixture.destroy();
     const refreshed = TestBed.createComponent(App);
     refreshed.detectChanges();
@@ -909,6 +945,8 @@ describe('autosaved day entries', () => {
     fixture.detectChanges();
     expect(savedEntries()[0].date).toBe(date(2));
     expect(root.querySelectorAll(`[aria-labelledby="day-${date(2)}"] form`)).toHaveLength(2);
+    expect(root.querySelector(`[data-allowance-date="${date(0)}"]`)).toBeNull();
+    expect(root.querySelectorAll(`[data-allowance-date="${date(2)}"]`)).toHaveLength(1);
   });
 
   it('restores invalid hours after a refresh, flags them, and keeps last valid totals', () => {
@@ -954,8 +992,8 @@ describe('autosaved day entries', () => {
     for (let i = 0; i < 5; i++) {
       copy();
     }
-    expect(savedEntries().reduce((sum, entry) => sum + entry.hours, 0)).toBe(24);
-    expect(loadTimetable(localStorage).drafts).toHaveLength(1);
+    expect(savedEntries().reduce((sum, entry) => sum + entry.hours, 0)).toBe(20);
+    expect(loadTimetable(localStorage).drafts).toHaveLength(2);
     expect(loadTimetable(localStorage).drafts[0].values.hours).toBe(4);
     expect(root.textContent).toContain('cannot exceed 24 hours');
   });

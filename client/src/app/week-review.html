@@ -34,6 +34,7 @@
       <button type="button" class="button button-secondary" (click)="load()">Try again</button>
     </div>
   } @else {
+    <p class="review-note">Includes exactly 10 minutes of Time entry under Internal – Administration per day with saved entries (displayed as 0.17 h).</p>
     @if (draftCount()) {
       <p class="review-note">{{ draftCount() }} {{ draftCount() === 1 ? 'draft' : 'drafts' }} shown. * Draft values; totals keep last valid saved hours and exclude unfinished new entries.</p>
     }
@@ -84,7 +85,7 @@
                 <td class="review-comment">{{ row.comment || '-' }}</td>
                 <td>
                   <div class="status-cell" [class.status-saved]="row.kind === 'saved'" [class.status-warning]="row.kind === 'warning'" [class.status-error]="row.kind === 'error'">
-                    <button type="button" class="status-indicator" [attr.aria-label]="row.kind === 'saved' ? 'Saved' : row.kind === 'error' ? 'Invalid entry' : 'Warning'" [attr.aria-describedby]="'review-row-' + row.id">
+                    <button type="button" class="status-indicator" [attr.aria-label]="row.automatic ? 'Automatic allowance' : row.kind === 'saved' ? 'Saved' : row.kind === 'error' ? 'Invalid entry' : 'Warning'" [attr.aria-describedby]="'review-row-' + row.id">
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         @if (row.kind === 'saved') { <path d="m5 12 4 4L19 6" /> }
                         @else { <circle cx="12" cy="12" r="9" /><path d="M12 11v6m0-10v1" /> }

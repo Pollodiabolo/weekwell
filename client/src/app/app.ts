@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { DateTime } from 'luxon';
 import { openDatePicker } from './date-picker';
 import { EntryRow } from './entry-row';
-import { Entry, EntryDraft, entryIssueKind, formatHours, loadTimetable, newEntryId, PROJECTS, SavedDraft, STORAGE_KEY, TimetableLocks, validateEntry } from './timetable';
+import { Entry, EntryDraft, entryIssueKind, formatHours, loadTimetable, newEntryId, PROJECTS, SavedDraft, STORAGE_KEY, timeEntryAllowances, TimetableLocks, validateEntry } from './timetable';
 
 @Component({
   selector: 'app-timetable',
@@ -53,13 +53,15 @@ export class App implements OnInit {
   protected readonly weekDays = computed(() => {
     const start = this.weekStart();
     const entries = this.entries();
+    const allowances = timeEntryAllowances(entries);
     return Array.from({ length: 7 }, (_, index) => {
       const date = start.plus({ days: index });
       const iso = date.toISODate()!;
       const dayEntries = entries.filter((entry) => entry.date === iso);
+      const allowance = allowances.find((entry) => entry.date === iso);
       return {
-        date, iso, entries: dayEntries,
-        hours: dayEntries.reduce((sum, entry) => sum + entry.hours, 0),
+        date, iso, entries: dayEntries, allowance,
+        hours: dayEntries.reduce((sum, entry) => sum + entry.hours, 0) + (allowance?.hours ?? 0),
         weekend: index > 4,
       };
     }).filter((day) => !day.weekend || day.iso === this.today || day.iso === this.selectedDate() || day.entries.length > 0

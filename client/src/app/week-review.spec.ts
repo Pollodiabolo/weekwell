@@ -46,16 +46,21 @@ describe('routed weekly review', () => {
     harness.detectChanges();
     expect(TestBed.inject(Router).url).toBe(`/review/${iso}`);
     const review = harness.routeNativeElement!;
-    expect(review.querySelectorAll('.review-entry')).toHaveLength(3);
+    expect(review.querySelectorAll('.review-entry')).toHaveLength(5);
     expect(review.querySelectorAll('.review-table tbody')).toHaveLength(6);
     expect(review.querySelector('input, select, form')).toBeNull();
-    expect(review.querySelector('.review-week-total')!.textContent).toBe('6.00 h');
+    expect(review.querySelector('.review-week-total')!.textContent).toBe('6.33 h');
     expect(review.querySelector('[data-entry-id="saved"] .review-hours')!.textContent).toContain('25.00 *');
     expect(review.querySelector('[data-entry-id="draft"] .review-hours')!.textContent).toContain('- *');
     expect(review.querySelector('[data-entry-id="saved"] .status-error')).not.toBeNull();
     expect(review.querySelector('[data-entry-id="draft"] .status-warning')).not.toBeNull();
     expect(review.querySelector('[data-entry-id="inactive"] [role="tooltip"]')!.textContent).toContain('Inactive project');
     expect(review.querySelector('.review-week-status.status-error')).not.toBeNull();
+    expect(review.querySelectorAll('[aria-label="Automatic allowance"]')).toHaveLength(2);
+    expect(review.querySelector(`[data-entry-id="time-entry:${inactive.date}"]`)!.textContent).toContain('0.17');
+    expect(review.querySelector(`[data-entry-id="time-entry:${unfinished.date}"]`)).toBeNull();
+    expect(review.querySelector('[data-summary="project"] [data-group="admin"] td')!.textContent).toBe('0.33');
+    expect(review.querySelector('[data-summary="activity"] [data-group="Time entry"] td')!.textContent).toBe('0.33');
     review.querySelector<HTMLAnchorElement>('.review-back')!.click();
     await harness.fixture.whenStable();
     harness.detectChanges();
@@ -69,7 +74,7 @@ describe('routed weekly review', () => {
 
   it('opens a review deep link directly and preserves the week on Back', async () => {
     const harness = await RouterTestingHarness.create(`/review/${iso}`);
-    expect(harness.routeNativeElement!.querySelector('.review-week-total')!.textContent).toBe('6.00 h');
+    expect(harness.routeNativeElement!.querySelector('.review-week-total')!.textContent).toBe('6.33 h');
     expect(harness.routeNativeElement!.querySelector<HTMLAnchorElement>('.review-back')!.getAttribute('href')).toBe(`/?week=${iso}`);
     await harness.navigateByUrl('/review/not-a-date');
     expect(harness.routeNativeElement!.querySelector('[role="alert"]')!.textContent).toContain('invalid date');
@@ -95,13 +100,15 @@ describe('routed weekly review', () => {
     expect(tasks.querySelector('[data-group="Meeting"] td')!.textContent).toBe('6.00');
     expect(tasks.querySelector('[data-group="Consulting"] td')!.textContent).toBe('0.50');
     expect(tasks.querySelector('[data-group="Testing"], [data-group="Travel"]')).toBeNull();
+    expect(projects.querySelector('[data-group="admin"] td')!.textContent).toBe('0.50');
+    expect(tasks.querySelector('[data-group="Time entry"] td')!.textContent).toBe('0.50');
     for (const summary of [projects, tasks]) {
-      expect(summary.querySelector('tfoot td')!.textContent).toBe('6.50');
+      expect(summary.querySelector('tfoot td')!.textContent).toBe('7.00');
       const sum = [...summary.querySelectorAll('tbody td')].reduce((total, cell) => total + Number(cell.textContent), 0);
-      expect(sum).toBe(6.5);
+      expect(sum).toBe(7);
     }
     expect(projects.querySelector('tbody tr')!.getAttribute('data-group')).toBe('alpha');
-    expect(root.querySelector('.review-week-total')!.textContent).toBe('6.50 h');
+    expect(root.querySelector('.review-week-total')!.textContent).toBe('7.00 h');
   });
 
   it('shows empty breakdowns without importing totals from another week', async () => {
@@ -123,7 +130,7 @@ describe('routed weekly review', () => {
     review.querySelector<HTMLButtonElement>('.error-state button')!.click();
     harness.detectChanges();
     expect(review.querySelector('[role="alert"]')).toBeNull();
-    expect(review.querySelector('.review-week-total')!.textContent).toBe('6.00 h');
+    expect(review.querySelector('.review-week-total')!.textContent).toBe('6.33 h');
   });
 
   it('keeps unsaved edits on screen instead of discarding them when opening review', async () => {

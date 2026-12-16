@@ -2,12 +2,13 @@ import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DateTime } from 'luxon';
-import { EntryDraft, entryIssueKind, formatHours, loadTimetable, PROJECTS, TimetableState, validateEntry } from './timetable';
+import { EntryDraft, entryIssueKind, formatHours, loadTimetable, PROJECTS, timeEntryAllowances, TimetableState, validateEntry } from './timetable';
 
 interface ReviewRow extends EntryDraft {
   id: string;
   projectName: string;
   isDraft: boolean;
+  automatic: boolean;
   kind: 'saved' | 'warning' | 'error';
   message: string;
 }
@@ -28,7 +29,8 @@ export class WeekReview implements OnInit {
   private readonly countedEntries = computed(() => {
     const start = this.weekStart().toISODate()!;
     const end = this.weekStart().plus({ days: 6 }).toISODate()!;
-    return this.state()?.entries.filter((entry) => entry.date >= start && entry.date <= end) ?? [];
+    const entries = this.state()?.entries ?? [];
+    return [...entries, ...timeEntryAllowances(entries)].filter((entry) => entry.date >= start && entry.date <= end);
   });
   protected readonly summaries = computed(() => [
     { key: 'project', title: 'Time per project', column: 'Project', rows: this.groupHours('projectId') },
@@ -40,21 +42,24 @@ export class WeekReview implements OnInit {
       return [];
     }
     const drafts = new Map(state.drafts.map((draft) => [draft.entry.id, draft]));
-    const rows = new Map<string, EntryDraft>(state.entries.map((entry) => [entry.id, entry]));
+    const allowances = timeEntryAllowances(state.entries);
+    const automaticIds = new Set(allowances.map((entry) => entry.id));
+    const rows = new Map<string, EntryDraft>([...state.entries, ...allowances].map((entry) => [entry.id, entry]));
     drafts.forEach((draft, id) => rows.set(id, draft.values));
     const start = this.weekStart().toISODate()!;
     const end = this.weekStart().plus({ days: 6 }).toISODate()!;
     return [...rows].filter(([, values]) => values.date >= start && values.date <= end).map(([id, values]) => {
       const project = PROJECTS.find((item) => item.id === values.projectId);
-      const validation = validateEntry({ ...values, id, hours: Number(values.hours) }, state.entries);
+      const automatic = automaticIds.has(id);
+      const validation = automatic ? null : validateEntry({ ...values, id, hours: Number(values.hours) }, state.entries);
       const isDraft = drafts.has(id);
       const kind = entryIssueKind(values, validation) ?? (isDraft ? 'warning' : 'saved');
       const summary = isDraft
         ? state.entries.some((entry) => entry.id === id) ? 'Draft values shown; totals use last valid values.' : 'Draft; not counted in totals.'
-        : 'Saved.';
+        : automatic ? 'Automatic daily allowance: exactly 10 minutes, included in totals.' : 'Saved.';
       return {
         ...values, id, projectName: project?.name ?? (values.projectId ? 'Unknown project' : 'Project not set'),
-        isDraft, kind,
+        isDraft, automatic, kind,
         message: [summary, validation, project && !project.active ? 'Inactive project. Choose an active project.' : ''].filter(Boolean).join(' '),
       };
     });

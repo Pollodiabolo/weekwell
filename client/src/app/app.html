@@ -158,6 +158,14 @@
           <div class="entry-columns" aria-hidden="true">
             <span>Project *</span><span>Activity *</span><span>Hours *</span><span>Comment</span><span class="status-heading">Status</span><span></span>
           </div>
+          @if (day.allowance; as allowance) {
+            <div class="time-entry-allowance" [attr.data-allowance-date]="day.iso">
+              <span>Internal – Administration</span>
+              <span>{{ allowance.activity }}</span>
+              <strong>{{ formatHours(allowance.hours) }} h</strong>
+              <small>Automatic · 10 min per recorded day</small>
+            </div>
+          }
           @for (entry of rows(day.iso); track entry.id) {
             <app-entry-row [entry]="entry" [draft]="rowDrafts().get(entry.id)?.values" [saveDraft]="saveDraft" [saveEntry]="saveEntry" [validateEntry]="checkEntry" [transferEntry]="transferEntry" [locked]="rowLocked(entry)" [inheritedLock]="dateLockReason(day.iso)" [lockDisabledReason]="lockDisabledReason('rows', entry.id, entry)" (lockToggled)="toggleLock('rows', entry.id, entry)" (removed)="remove($event)" />
           }
