@@ -8,6 +8,11 @@ coverage/
 
 # Local assistant and editor configuration
 /.github/
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/deploy-pages.yml
 .vscode/
 .idea/
 .history/
