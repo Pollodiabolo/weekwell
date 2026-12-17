@@ -38,6 +38,10 @@ npm run build
 
 The production output is in `client/dist/client/browser`. Static hosting must fall back to `index.html` for Angular routes such as `/review/2026-12-14`.
 
+## Publish on GitHub Pages
+
+The GitHub Actions workflow deploys the site when changes are pushed to `main`, or when run manually from the Actions tab. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The site is published at `https://pollodiabolo.github.io/weekwell/`; the workflow builds with the repository subpath and includes a `404.html` fallback for direct Angular review links.
+
 ## Data and documentation
 
 Entries and locks are stored only in the current browser. Clearing site data removes them and restores sample data on the next visit. Do not rely on this prototype as the only copy of important time records.
